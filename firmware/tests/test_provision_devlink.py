@@ -32,6 +32,26 @@ assert provision.parse_args(["-cal"]).cal is True
 assert provision.parse_args(["--cal"]).cal is True
 assert provision.parse_args(["--once"]).once is True
 
+# -inv adds the game on top of the normal set and never replaces anything.
+assert provision.parse_args([]).inv is False
+assert provision.parse_args(["-inv"]).inv is True
+assert provision.parse_args(["--inv"]).inv is True
+assert provision.select_files() == provision.FILES
+assert provision.select_files(cal=True) == provision.CAL_FILES
+inv_files = provision.select_files(inv=True)
+assert inv_files[:len(provision.FILES)] == provision.FILES
+assert ("invaders.py", "invaders.py") in inv_files
+assert ("invaders.py", "invaders.py") not in provision.FILES
+inv_targets = [target for _, target in inv_files]
+assert len(inv_targets) == len(set(inv_targets))
+assert ("main.py", "main.py") in inv_files          # DevLink boot kept
+assert ("robot.mpy", "robot.mpy") in inv_files      # robot OS kept
+cal_inv = provision.select_files(cal=True, inv=True)
+assert ("calibration_main.py", "main.py") in cal_inv
+assert ("invaders.py", "invaders.py") in cal_inv
+for local_name, _ in inv_files:
+    assert os.path.exists(os.path.join(FIRMWARE, local_name)), local_name
+
 with open(os.path.join(FIRMWARE, "calibration_main.py"), encoding="utf-8") as source:
     calibration_main = source.read()
 assert "robot.characterise(restart=True)" in calibration_main

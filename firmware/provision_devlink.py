@@ -6,10 +6,17 @@ changed for the compiled robot + Bluetooth DevLink system.
 Run from anywhere:
    python C:\\bipes-classroom\\firmware\\provision_devlink.py
    python C:\\bipes-classroom\\firmware\\provision_devlink.py -cal
+   python C:\\bipes-classroom\\firmware\\provision_devlink.py -inv
 
 ``-cal`` installs a one-shot autonomous calibration program as ``main.py``.
 After provisioning, unplug USB and power the robot from its battery; it starts
 calibration after one second.  Add ``--once`` to exit after one board.
+
+``-inv`` adds the standalone Invaders game (``invaders.py``) to the normal
+file set.  Nothing is replaced: the robot OS, DevLink and every other file are
+provisioned as usual, and any program loaded from BIPES (which sends Ctrl-C
+first) ends the game.  The Play Invaders block starts it.  ``-cal`` and
+``-inv`` can be combined.
 
 Per board: plug it in, press Enter, wait for DONE, unplug, then repeat.
 Requires (one-time):  pip install esptool mpremote pyserial
@@ -48,6 +55,20 @@ CAL_FILES = [
      else (local_name, board_name))
     for local_name, board_name in FILES
 ]
+
+# ``-inv``: files added ON TOP of the normal set, never instead of it.
+INV_EXTRA = [
+    ("invaders.py", "invaders.py"),
+]
+
+
+def select_files(cal=False, inv=False):
+    """The (local, board) file list for the requested provisioning mode."""
+    files = list(CAL_FILES if cal else FILES)
+    if inv:
+        files += [f for f in INV_EXTRA if f not in files]
+    return files
+
 
 ESP_VID = "303A"
 
@@ -158,6 +179,10 @@ def parse_args(argv=None):
         help="install autonomous calibration as main.py; unplug USB and "
              "power-cycle to run it")
     parser.add_argument(
+        "-inv", "--inv", action="store_true",
+        help="also install the standalone Invaders game (invaders.py); the "
+             "robot OS and DevLink stay exactly as normal")
+    parser.add_argument(
         "--once", action="store_true",
         help="provision one board and exit instead of waiting for the next")
     return parser.parse_args(argv)
@@ -165,7 +190,7 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
-    files = CAL_FILES if args.cal else FILES
+    files = select_files(args.cal, args.inv)
     if not os.path.exists(FIRMWARE_BIN):
         sys.exit("firmware bin not found next to this script: %s" % FIRMWARE_BIN)
     absent = [local_name for local_name, _ in files
@@ -176,6 +201,8 @@ def main(argv=None):
     n = 0
     while True:
         mode = "CALIBRATION" if args.cal else "DEVLINK"
+        if args.inv:
+            mode += "+INVADERS"
         input("\n=== [%s] plug in the next board, then press Enter "
               "(Ctrl-C to stop) === " % mode)
         port = find_port()

@@ -439,7 +439,7 @@ window.addEventListener('load', function () {
             this.setColour('#FFD400');
             this.appendDummyInput()
                 .appendField('stop motors if US sees less than')
-                .appendField(new Blockly.FieldNumber(200, 20, 2400, 10), 'MM')
+                .appendField(new Blockly.FieldNumber(400, 20, 2400, 10), 'MM')
                 .appendField('mm');
             this.setOutput(true, 'Boolean');
             this.setTooltip('Logic block for a while loop. Returns true while the ultrasonic path is clear. When a valid reading is below this distance it stops the motors and returns false, ending the loop. 9999 means open space.');

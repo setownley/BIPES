@@ -62,9 +62,9 @@ function checkCookie() {
   <script src="core/code.js?ver=0.2.3.1125"></script>
   <script src="core/channel.js?ver=0.2.9.0915"></script>
   <script src="core/utils.js?ver=0.3.5.0918"></script>
-  <script src="core/ui.js?ver=0.2.21.0919"></script>
-  <script src="core/queue.js?ver=0.2.29.0919"></script>
-  <script src="core/games.js?ver=0.2.20.0918"></script>
+  <script src="core/ui.js?ver=0.2.22.1107"></script>
+  <script src="core/queue.js?ver=0.2.30.0919"></script>
+  <script src="core/games.js?ver=0.2.21.1107"></script>
   <script src="core/FileSaver.js"></script>
   <script src="core/shortcut.js"></script>
 
@@ -8303,6 +8303,23 @@ import time
 import framebuf
 import random
 
+# BIPES interrupts robot.py's DevLink loop before every Run, which stops the
+# only thing feeding its 20s hardware watchdog. This game never returns and
+# never touches robot.py again once it starts, so _poll() (called every loop
+# iteration below) feeds it directly. No-op without robot.py on board at all.
+try:
+    import robot as _wdt_robot
+except Exception:
+    _wdt_robot = None
+
+
+def _feed_wdt():
+    if _wdt_robot is not None:
+        try:
+            _wdt_robot.feed_watchdog()
+        except Exception:
+            pass
+
 # ---------------- playfield geometry (72x40 window) ----------------
 W = 72
 H = 40
@@ -8402,6 +8419,7 @@ class Game:
 
     # ---------------- button ----------------
     def _poll(self):
+        _feed_wdt()
         v = self.btn.value() == 0
         if v and not self.down:
             self.down = True
@@ -8887,6 +8905,23 @@ OFFLINE_pylibs_snake_py = `# snake.py — single-button Snake for the ESP32-C3 7
 import time
 import random
 
+# BIPES interrupts robot.py's DevLink loop before every Run, which stops the
+# only thing feeding its 20s hardware watchdog. This game never returns and
+# never touches robot.py again once it starts, so every loop below that can
+# run for a while feeds it directly. No-op without robot.py on board at all.
+try:
+    import robot as _wdt_robot
+except Exception:
+    _wdt_robot = None
+
+
+def _feed_wdt():
+    if _wdt_robot is not None:
+        try:
+            _wdt_robot.feed_watchdog()
+        except Exception:
+            pass
+
 VISIBLE_W = 72
 VISIBLE_H = 40
 GRID = 4
@@ -8979,10 +9014,12 @@ def _show_game_over(oled, button, x0, y0, score, hi):
     cleared = False
     while True:
         while button.value() == 1:
+            _feed_wdt()
             time.sleep_ms(20)
 
         held_from = time.ticks_ms()
         while button.value() == 0:
+            _feed_wdt()
             if (not cleared) and time.ticks_diff(
                     time.ticks_ms(), held_from) > HOLD_CLEAR_MS:
                 hi = 0
@@ -9070,6 +9107,7 @@ def run(oled, button, x0=28, y0=24, led=None):
             slice_ms = max(1, speed_ms // slices)
 
             for _ in range(slices):
+                _feed_wdt()
                 down = (button.value() == 0)
 
                 if down and not button_was_down:
@@ -9158,6 +9196,23 @@ OFFLINE_pylibs_defender_py = `# defender.py - Defender Mini for the classroom ro
 import time
 import random
 
+# BIPES interrupts robot.py's DevLink loop before every Run, which stops the
+# only thing feeding its 20s hardware watchdog. This game never returns and
+# never touches robot.py again once it starts, so _poll() (called every loop
+# iteration below) feeds it directly. No-op without robot.py on board at all.
+try:
+    import robot as _wdt_robot
+except Exception:
+    _wdt_robot = None
+
+
+def _feed_wdt():
+    if _wdt_robot is not None:
+        try:
+            _wdt_robot.feed_watchdog()
+        except Exception:
+            pass
+
 # ---------------- playfield geometry (72x40 window) ----------------
 W = 72
 H = 40
@@ -9242,6 +9297,7 @@ class Game:
 
     # ---------------- button ----------------
     def _poll(self):
+        _feed_wdt()
         v = self.btn.value() == 0
         if v and not self.down:
             self.down = True

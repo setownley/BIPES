@@ -14,6 +14,23 @@
 import time
 import random
 
+# BIPES interrupts robot.py's DevLink loop before every Run, which stops the
+# only thing feeding its 20s hardware watchdog. This game never returns and
+# never touches robot.py again once it starts, so every loop below that can
+# run for a while feeds it directly. No-op without robot.py on board at all.
+try:
+    import robot as _wdt_robot
+except Exception:
+    _wdt_robot = None
+
+
+def _feed_wdt():
+    if _wdt_robot is not None:
+        try:
+            _wdt_robot.feed_watchdog()
+        except Exception:
+            pass
+
 VISIBLE_W = 72
 VISIBLE_H = 40
 GRID = 4
@@ -106,10 +123,12 @@ def _show_game_over(oled, button, x0, y0, score, hi):
     cleared = False
     while True:
         while button.value() == 1:
+            _feed_wdt()
             time.sleep_ms(20)
 
         held_from = time.ticks_ms()
         while button.value() == 0:
+            _feed_wdt()
             if (not cleared) and time.ticks_diff(
                     time.ticks_ms(), held_from) > HOLD_CLEAR_MS:
                 hi = 0
@@ -197,6 +216,7 @@ def run(oled, button, x0=28, y0=24, led=None):
             slice_ms = max(1, speed_ms // slices)
 
             for _ in range(slices):
+                _feed_wdt()
                 down = (button.value() == 0)
 
                 if down and not button_was_down:

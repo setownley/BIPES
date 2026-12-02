@@ -6,7 +6,7 @@
 # Timer 0, the sensors, or the OLED. Student-generated code must only call
 # the public functions at the bottom.
 
-VERSION = "1.2.68"  # sane measured timed turns when no gyro is fitted
+VERSION = "1.2.69"  # public watchdog feed for long-running classroom games
 
 from machine import Pin, I2C, Timer, PWM, ADC, time_pulse_us
 import time
@@ -29,6 +29,16 @@ def _feed_watchdog():
             _watchdog_feed_callback()
         except Exception:
             pass
+
+
+def feed_watchdog():
+    """Public wrapper for long-running user code (e.g. a game loop) that
+    never otherwise calls into robot.py. A DevLink boot arms a hardware
+    watchdog and only feeds it while its own asyncio loop is running; BIPES
+    interrupts that loop before every Run, so code that then sits in its own
+    loop for 20+ seconds gets silently reset unless it feeds the watchdog
+    itself. No-op when there is no DevLink supervisor to feed."""
+    _feed_watchdog()
 
 
 def _sleep_ms(milliseconds):

@@ -27,8 +27,8 @@ assert "backward_at" in exact_block
 assert "grout recovery" in exact_block
 
 assert "Blockly.Blocks['robot_stop_if_close']" in source
-assert "stop forward motors if US is less than" in source
-assert "FieldNumber(200, 20, 2400" in source
+assert "stop motors if US sees less than" in source
+assert "FieldNumber(400, 20, 2400" in source
 assert "Blockly.Blocks['robot_stopped_by_distance']" in source
 assert "Blockly.Blocks['robot_distance_guard_off']" in source
 assert "robot.stop_if_close(" in source
@@ -43,7 +43,7 @@ for block_type in ("robot_stop_if_close", "robot_stopped_by_distance",
     assert '<block type="%s"></block>' % block_type in index_source
 
 ui_source = (root / "ui" / "core" / "ui.js").read_text(encoding="utf-8")
-assert "const DATA_VER = '0.2.21.0919';" in ui_source
+assert "const DATA_VER = '0.2.22.1107';" in ui_source
 
 gyro_start = source.index("Blockly.Blocks['gyro_calibrate']")
 gyro_end = source.index("var MMCAL_SRC", gyro_start)

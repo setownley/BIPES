@@ -19,6 +19,23 @@
 import time
 import random
 
+# BIPES interrupts robot.py's DevLink loop before every Run, which stops the
+# only thing feeding its 20s hardware watchdog. This game never returns and
+# never touches robot.py again once it starts, so _poll() (called every loop
+# iteration below) feeds it directly. No-op without robot.py on board at all.
+try:
+    import robot as _wdt_robot
+except Exception:
+    _wdt_robot = None
+
+
+def _feed_wdt():
+    if _wdt_robot is not None:
+        try:
+            _wdt_robot.feed_watchdog()
+        except Exception:
+            pass
+
 # ---------------- playfield geometry (72x40 window) ----------------
 W = 72
 H = 40
@@ -103,6 +120,7 @@ class Game:
 
     # ---------------- button ----------------
     def _poll(self):
+        _feed_wdt()
         v = self.btn.value() == 0
         if v and not self.down:
             self.down = True
