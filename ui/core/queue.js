@@ -544,6 +544,57 @@ window.addEventListener('load', function () {
         return 'robot.' + fn + '(' + block.getFieldValue('DUTY') + ')\n';
     };
 
+    /* ---- spin motor A with the power ON for 0-100 % of the time -------------
+     * Lesson 6 speed experiment: ONE motor on channel A, a paper disc on the
+     * shaft. The % is the real PWM ON-time: duty = round(pct * 1023 / 100), so
+     * 100 % = power ON all the time. This deliberately bypasses POWER_SAFE_MAX
+     * (550): that cap exists for the two-motor robot under load, where 600
+     * browned out; one motor with a paper disc is not that load. Drives the
+     * PWM channels directly (no trim, no ramp, no breakaway kick) so the number
+     * on the block is exactly what the driver chip gets. It still respects the
+     * abort latch and honours FLIP_A, and robot.stop() brakes and releases it.
+     * Each spin motor block gives the motor a fresh 60 s safety lease instead of
+     * the robot's 8 s one, so long spinner runs work; the lease still stops a
+     * forgotten motor.
+     */
+    Blockly.Blocks['robot_spin_percent'] = {
+        init: function() {
+            this.setColour('#FFD400');
+            this.appendDummyInput()
+                .appendField('spin motor')
+                .appendField(new Blockly.FieldDropdown([
+                    ['forward', 'forward'],
+                    ['backward', 'backward']
+                ]), 'DIR')
+                .appendField('at')
+                .appendField(new Blockly.FieldNumber(50, 0, 100, 1), 'PCT')
+                .appendField('% power');
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setTooltip('Spin motor A with the power ON for 0 to 100 % of the time. 100 % = full power. It keeps spinning until a stop motors block runs (60 seconds at most).');
+        }
+    };
+
+    Blockly.Python['robot_spin_percent'] = function(block) {
+        Blockly.Python.definitions_['import_robot'] = 'import robot';
+        Blockly.Python.definitions_['bipes_spin_percent'] =
+            'def _bipes_spin(duty, reverse):\n' +
+            '    if getattr(robot, "_abort_requested", False):\n' +
+            '        duty = 0\n' +
+            '    if reverse != getattr(robot, "FLIP_A", False):\n' +
+            '        on, off = "A2", "A1"\n' +
+            '    else:\n' +
+            '        on, off = "A1", "A2"\n' +
+            '    if duty:\n' +
+            '        robot._arm_motion_deadline(60000)\n' +
+            '    robot._pwm[off].duty(0)\n' +
+            '    robot._pwm[on].duty(duty)';
+        var pct = Math.min(Math.max(Number(block.getFieldValue('PCT')) || 0, 0), 100);
+        var duty = Math.round(pct * 1023 / 100);
+        var rev = block.getFieldValue('DIR') === 'backward' ? 'True' : 'False';
+        return '_bipes_spin(' + duty + ', ' + rev + ')\n';
+    };
+
     /* ---- DevLink data passed between repeated block runs ----------------- */
     Blockly.Blocks['robot_previous_result'] = {
         init: function() {
